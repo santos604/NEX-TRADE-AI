@@ -1,7 +1,106 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101827"><meta name="description" content="Independent multi-strategy forex and gold market scanner"><link rel="manifest" href="./manifest.webmanifest"><link rel="stylesheet" href="./styles.css"><title>AIMS — AI Market Scanner</title></head><body>
-<header class="topbar"><a class="brand" href="./"><span class="brand-mark">A</span><span><b>AIMS</b><small>AI Market Scanner</small></span></a><span class="status" id="connection-status">CHECKING ENGINE</span></header><main>
-<section class="hero panel"><p class="eyebrow">INDEPENDENT SIGNAL PLATFORM</p><h1>Find the setup.<br><em>Respect the risk.</em></h1><p class="muted">Seven strategies analyse forex and gold. Strict filtering means no trade is better than a weak trade.</p><div class="chips"><span>ALL STRATEGIES</span><span>STRICT FILTER</span><span>SIGNALS ONLY</span></div></section>
-<section class="stats"><article class="panel stat"><small>MARKETS</small><strong>8</strong><span>Forex + Gold</span></article><article class="panel stat"><small>STRATEGIES</small><strong>7</strong><span>Independent checks</span></article><article class="panel stat"><small>TIMEFRAMES</small><strong>8</strong><span>M1 through W1</span></article></section>
-<section class="panel"><div class="section-head"><div><p class="eyebrow">MARKET SCANNER</p><h2>Watchlist</h2></div><button id="scan-button" class="primary" disabled>Scan markets</button></div><p class="muted" id="data-message">Strategy engine loading. Live candle data is not connected yet; no sample signals will be shown as real.</p><div class="watchlist" id="watchlist"><div><b>EUR/USD</b><span>Waiting for data</span></div><div><b>GBP/USD</b><span>Waiting for data</span></div><div><b>USD/JPY</b><span>Waiting for data</span></div><div><b>USD/CHF</b><span>Waiting for data</span></div><div><b>AUD/USD</b><span>Waiting for data</span></div><div><b>NZD/USD</b><span>Waiting for data</span></div><div><b>USD/CAD</b><span>Waiting for data</span></div><div><b>XAU/USD</b><span>Waiting for data</span></div></div></section>
-<section class="panel"><p class="eyebrow">SIGNAL BOARD</p><h2>Qualified opportunities</h2><div id="signals" class="empty">No signals yet. Connect an independent live candle-data feed to start scanning.</div></section>
-<section class="panel"><p class="eyebrow">ENGINE STATUS</p><h2>Seven strategy modules</h2><div class="modules"><div><b>01</b><span>Trend following</span><i>READY</i></div><div><b>02</b><span>Support / resistance</span><i>READY</i></div><div><b>03</b><span>Liquidity sweep</span><i>READY</i></div><div><b>04</b><span>Momentum</span><i>READY</i></div><div><b>05</b><span>Mean reversion</span><i>READY</i></div><div><b>06</b><span>Breakout</span><i>READY</i></div><div><b>07</b><span>Price action</span><i>READY</i></div></div><p class="footnote">READY means the analysis code is installed. It does not mean live data is connected or that a strategy is profitable.</p></section><footer>AIMS is an analysis tool. It does not execute trades or guarantee results.</footer></main><script src="./strategy-engine.js"></script><script src="./app.js"></script><script>if('serviceWorker'in navigator){addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(console.error));}</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#101827">
+  <meta name="description" content="Independent multi-strategy forex and gold market scanner">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="stylesheet" href="./styles.css">
+  <title>AIMS — AI Market Scanner</title>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./">
+      <span class="brand-mark">A</span>
+      <span><b>AIMS</b><small>AI Market Scanner</small></span>
+    </a>
+    <span class="status" id="connection-status" aria-live="polite">CHECKING ENGINE</span>
+  </header>
+
+  <main>
+    <section class="hero panel">
+      <p class="eyebrow">INDEPENDENT SIGNAL PLATFORM</p>
+      <h1>Find the setup.<br><em>Respect the risk.</em></h1>
+      <p class="muted">Seven strategies analyse forex and gold. Strict filtering means no trade is better than a weak trade.</p>
+      <div class="chips">
+        <span>ALL STRATEGIES</span>
+        <span>STRICT FILTER</span>
+        <span>SIGNALS ONLY</span>
+      </div>
+    </section>
+
+    <section class="stats">
+      <article class="panel stat">
+        <small>MARKETS</small>
+        <strong>8</strong>
+        <span>Forex + Gold</span>
+      </article>
+      <article class="panel stat">
+        <small>STRATEGIES</small>
+        <strong>7</strong>
+        <span>Independent checks</span>
+      </article>
+      <article class="panel stat">
+        <small>TIMEFRAMES</small>
+        <strong>4</strong>
+        <span>M5 through H4</span>
+      </article>
+    </section>
+
+    <section class="panel">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">MARKET SCANNER</p>
+          <h2>Watchlist</h2>
+        </div>
+        <button id="scan-button" type="button" class="primary" disabled>Scan markets</button>
+      </div>
+      <p class="muted" id="data-message" aria-live="polite">
+        Strategy engine loading. Live candle data is not connected yet; no sample signals will be shown as real.
+      </p>
+      <div class="watchlist" id="watchlist">
+        <div><b>EUR/USD</b><span>Waiting for data</span></div>
+        <div><b>GBP/USD</b><span>Waiting for data</span></div>
+        <div><b>USD/JPY</b><span>Waiting for data</span></div>
+        <div><b>USD/CHF</b><span>Waiting for data</span></div>
+        <div><b>AUD/USD</b><span>Waiting for data</span></div>
+        <div><b>NZD/USD</b><span>Waiting for data</span></div>
+        <div><b>USD/CAD</b><span>Waiting for data</span></div>
+        <div><b>XAU/USD</b><span>Waiting for data</span></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <p class="eyebrow">SIGNAL BOARD</p>
+      <h2>Qualified opportunities</h2>
+      <div id="signals" class="empty">No signals yet. Connect an independent live candle-data feed to start scanning.</div>
+    </section>
+
+    <section class="panel">
+      <p class="eyebrow">ENGINE STATUS</p>
+      <h2>Seven strategy modules</h2>
+      <div class="modules">
+        <div><b>01</b><span>Trend following</span><i>READY</i></div>
+        <div><b>02</b><span>Support / resistance</span><i>READY</i></div>
+        <div><b>03</b><span>Liquidity sweep</span><i>READY</i></div>
+        <div><b>04</b><span>Momentum</span><i>READY</i></div>
+        <div><b>05</b><span>Mean reversion</span><i>READY</i></div>
+        <div><b>06</b><span>Breakout</span><i>READY</i></div>
+        <div><b>07</b><span>Price action</span><i>READY</i></div>
+      </div>
+      <p class="footnote">READY means the analysis code is installed. It does not mean live data is connected or that a strategy is profitable.</p>
+    </section>
+
+    <footer>AIMS is an analysis tool. It does not execute trades or guarantee results.</footer>
+  </main>
+
+  <script src="./strategy-engine.js"></script>
+  <script src="./app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(console.error));
+    }
+  </script>
+</body>
+</html>
