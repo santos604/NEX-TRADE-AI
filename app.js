@@ -1,222 +1,257 @@
-
 /* NEX-TRADE-AI live market scanner.
    Analysis only — never places orders. */
-(()=>{'use strict';
+(() => {
+  'use strict';
 
-const symbols=[
-'EUR/USD','GBP/USD','USD/JPY','USD/CHF',
-'AUD/USD','NZD/USD','USD/CAD','XAU/USD'
-];
+  const symbols = [
+    'EUR/USD', 'GBP/USD', 'USD/JPY', 'USD/CHF',
+    'AUD/USD', 'NZD/USD', 'USD/CAD', 'XAU/USD'
+  ];
 
-const frames=[
-['M5','5min'],
-['M15','15min'],
-['H1','1h'],
-['H4','4h']
-];
+  const frames = [
+    ['M5', '5min'],
+    ['M15', '15min'],
+    ['H1', '1h'],
+    ['H4', '4h']
+  ];
 
-const WORKER='https://nextrade-marke-data.machariajohnwork.workers.dev';
+  const WORKER = 'https://nextrade-marke-data.machariajohnwork.workers.dev';
+  const REQUEST_TIMEOUT_MS = 12000;
+  const REQUEST_DELAY_MS = 300;
 
-const status=document.getElementById('connection-status');
-const button=document.getElementById('scan-button');
-const message=document.getElementById('data-message');
-const watchlist=document.getElementById('watchlist');
-const signals=document.getElementById('signals');
+  const status = document.getElementById('connection-status');
+  const button = document.getElementById('scan-button');
+  const message = document.getElementById('data-message');
+  const watchlist = document.getElementById('watchlist');
+  const signals = document.getElementById('signals');
 
-if(!window.AIMSStrategyEngine){
- status.textContent='ENGINE ERROR';
- message.textContent='Strategy engine failed to load.';
- return;
-}
-
-status.textContent='ENGINE READY · FEED CONNECTED';
-button.disabled=false;
-message.textContent='Ready to scan 8 markets across M5, M15, H1 and H4.';
-
-const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
-
-async function getCandles(symbol,interval){
- const url=WORKER+'/candles?symbol='+
- encodeURIComponent(symbol)+
- '&interval='+encodeURIComponent(interval)+
- '&count=250';
-
- const response=await fetch(url,{
-  method:'GET',
-  cache:'no-store'
- });
-
- let data;
-
- try{
-  data=await response.json();
- }catch{
-  throw new Error('Unreadable response. HTTP '+response.status);
- }
-
- if(!response.ok){
-  throw new Error(data.error||data.message||('HTTP '+response.status));
- }
-
- if(!Array.isArray(data.candles)||!data.candles.length){
-  throw new Error(data.error||'No candles returned.');
- }
-
- return data.candles;
-}
-
-function safeNumber(n){
- return Number.isFinite(Number(n))
- ?Number(n).toString()
- :'—';
-}
-
-function render(results,failures){
-
- const rows=[];
- const marketRows=[];
-
- for(const r of results){
-
-  const best=r.bestSignal;
-
-  marketRows.push(
-   '<div><b>'+r.symbol+'</b><span>'+
-   (best
-    ?best.direction+' · '+best.timeframe+' · '+best.confidenceScore+'%'
-    :'No qualified signal')+
-   '</span></div>'
-  );
-
-  if(best){
-
-   rows.push(
-    '<article class="signal-card">'+
-    '<div class="section-head">'+
-    '<b>'+r.symbol+'</b>'+
-    '<strong>'+best.direction+' · '+best.timeframe+'</strong>'+
-    '</div>'+
-    '<div class="signal-levels">'+
-    '<span>Entry <b>'+safeNumber(best.entry)+'</b></span>'+
-    '<span>Stop loss <b>'+safeNumber(best.stopLoss)+'</b></span>'+
-    '<span>TP1 <b>'+safeNumber(best.takeProfit1)+'</b></span>'+
-    '<span>TP2 <b>'+safeNumber(best.takeProfit2)+'</b></span>'+
-    '</div>'+
-    '<small>Confidence '+best.confidenceScore+
-    '% · '+best.votes.aligned.length+
-    ' agreeing strategies</small>'+
-    '</article>'
-   );
+  if (!status || !button || !message || !watchlist || !signals) {
+    console.error('NEX-TRADE-AI: One or more required DOM elements are missing.');
+    return;
   }
- }
 
- watchlist.innerHTML=marketRows.join('')+
- (failures.length
-  ?'<div class="footnote">'+failures.length+
-   ' market/timeframe requests failed.</div>'
-  :'');
-
- signals.innerHTML=rows.length
- ?rows.join('')
- :'<div class="empty">No setups passed the strict filter. No trades are being invented.</div>';
-}
-
-window.AIMS_runScan=function(marketData){
-
- const out=[];
-
- for(const symbol of symbols){
-  if(marketData&&marketData[symbol]){
-   out.push(
-    window.AIMSStrategyEngine.analyzeMarket(
-     symbol,marketData[symbol]
-    )
-   );
+  if (!window.AIMSStrategyEngine || typeof window.AIMSStrategyEngine.analyzeMarket !== 'function') {
+    status.textContent = 'ENGINE ERROR';
+    message.textContent = 'Strategy engine failed to load.';
+    button.disabled = true;
+    return;
   }
- }
 
- return out;
-};
+  status.textContent = 'ENGINE READY · FEED CONNECTED';
+  button.disabled = false;
+  message.textContent = 'Ready to scan 8 markets across M5, M15, H1 and H4.';
 
-button.addEventListener('click',async()=>{
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 
- button.disabled=true;
- button.textContent='Scanning…';
+  function escapeHtml(value) {
+    return String(value ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
- status.textContent='FETCHING LIVE DATA';
+  function safeNumber(n) {
+    const num = Number(n);
+    return Number.isFinite(num) ? num.toString() : '—';
+  }
 
- signals.textContent=
- 'Loading candles and evaluating seven strategies…';
+  async function getCandles(symbol, interval) {
+    const url =
+      WORKER +
+      '/candles?symbol=' + encodeURIComponent(symbol) +
+      '&interval=' + encodeURIComponent(interval) +
+      '&count=250';
 
- watchlist.innerHTML=symbols.map(s=>
-  '<div><b>'+s+'</b><span>Fetching candles…</span></div>'
- ).join('');
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
- const marketData={};
- const failures=[];
- let completed=0;
-
- try{
-
-  for(const symbol of symbols){
-
-   marketData[symbol]={};
-
-   for(const [tf,interval] of frames){
-
-    try{
-     marketData[symbol][tf]=
-      await getCandles(symbol,interval);
-    }catch(error){
-     failures.push(
-      symbol+' '+tf+': '+error.message
-     );
+    let response;
+    try {
+      response = await fetch(url, {
+        method: 'GET',
+        cache: 'no-store',
+        signal: controller.signal
+      });
+    } catch (err) {
+      if (err && err.name === 'AbortError') {
+        throw new Error('Request timed out after ' + (REQUEST_TIMEOUT_MS / 1000) + 's');
+      }
+      throw new Error(err?.message || 'Network request failed');
+    } finally {
+      clearTimeout(timeoutId);
     }
 
-    completed++;
+    let data;
+    try {
+      data = await response.json();
+    } catch {
+      throw new Error('Unreadable response. HTTP ' + response.status);
+    }
 
-    message.textContent=
-     'Downloaded '+completed+' of 32 data sets. '+
-     failures.length+' errors so far.';
+    if (!response.ok) {
+      throw new Error(data?.error || data?.message || ('HTTP ' + response.status));
+    }
 
-    await wait(300);
-   }
+    if (!Array.isArray(data?.candles) || !data.candles.length) {
+      throw new Error(data?.error || 'No candles returned.');
+    }
+
+    return data.candles;
   }
 
-  const results=window.AIMS_runScan(marketData);
+  function render(results, failures) {
+    const rows = [];
+    const marketRows = [];
+    const safeResults = Array.isArray(results) ? results : [];
 
-  render(results,failures);
+    for (const r of safeResults) {
+      if (!r || typeof r !== 'object') continue;
 
-  const good=results.reduce((n,r)=>
-   n+Object.values(r.timeframes).filter(
-    x=>x.status!=='INSUFFICIENT_DATA'
-   ).length
-  ,0);
+      const symbolText = escapeHtml(r.symbol ?? 'UNKNOWN');
+      const best = r.bestSignal;
 
-  status.textContent=failures.length
-   ?'SCAN COMPLETE · SOME DATA ERRORS'
-   :'SCAN COMPLETE';
+      marketRows.push(
+        '<div><b>' + symbolText + '</b><span>' +
+        (best
+          ? escapeHtml(best.direction) + ' · ' +
+            escapeHtml(best.timeframe) + ' · ' +
+            escapeHtml(safeNumber(best.confidenceScore)) + '%'
+          : 'No qualified signal') +
+        '</span></div>'
+      );
 
-  message.textContent=
-   'Scan complete: '+good+
-   ' timeframe analyses processed across '+
-   results.length+' markets. '+
-   failures.length+' data errors. '+
-   'Always check candle freshness and risk before trading.';
+      if (best) {
+        const alignedCount = Array.isArray(best.votes?.aligned)
+          ? best.votes.aligned.length
+          : 0;
 
- }catch(error){
+        rows.push(
+          '<article class="signal-card">' +
+          '<div class="section-head">' +
+          '<b>' + symbolText + '</b>' +
+          '<strong>' + escapeHtml(best.direction) + ' · ' + escapeHtml(best.timeframe) + '</strong>' +
+          '</div>' +
+          '<div class="signal-levels">' +
+          '<span>Entry <b>' + escapeHtml(safeNumber(best.entry)) + '</b></span>' +
+          '<span>Stop loss <b>' + escapeHtml(safeNumber(best.stopLoss)) + '</b></span>' +
+          '<span>TP1 <b>' + escapeHtml(safeNumber(best.takeProfit1)) + '</b></span>' +
+          '<span>TP2 <b>' + escapeHtml(safeNumber(best.takeProfit2)) + '</b></span>' +
+          '</div>' +
+          '<small>Confidence ' + escapeHtml(safeNumber(best.confidenceScore)) +
+          '% · ' + alignedCount +
+          ' agreeing strategies</small>' +
+          '</article>'
+        );
+      }
+    }
 
-  status.textContent='SCAN ERROR';
-  message.textContent='Scan stopped: '+error.message;
+    watchlist.innerHTML =
+      marketRows.join('') +
+      (failures.length
+        ? '<div class="footnote">' + failures.length +
+          ' market/timeframe requests failed.</div>'
+        : '');
 
- }finally{
+    signals.innerHTML = rows.length
+      ? rows.join('')
+      : '<div class="empty">No setups passed the strict filter. No trades are being invented.</div>';
+  }
 
-  button.disabled=false;
-  button.textContent='Scan markets';
+  window.AIMS_runScan = function (marketData) {
+    const out = [];
 
- }
+    for (const symbol of symbols) {
+      if (marketData && marketData[symbol]) {
+        const analysis = window.AIMSStrategyEngine.analyzeMarket(
+          symbol,
+          marketData[symbol]
+        );
+        if (analysis) {
+          out.push(analysis);
+        }
+      }
+    }
 
-});
+    return out;
+  };
 
+  button.addEventListener('click', async () => {
+    button.disabled = true;
+    button.textContent = 'Scanning…';
+
+    status.textContent = 'FETCHING LIVE DATA';
+    signals.textContent = 'Loading candles and evaluating seven strategies…';
+
+    watchlist.innerHTML = symbols
+      .map(s => '<div><b>' + escapeHtml(s) + '</b><span>Fetching candles…</span></div>')
+      .join('');
+
+    const marketData = {};
+    const failures = [];
+    const totalRequests = symbols.length * frames.length;
+    let completed = 0;
+
+    try {
+      for (const symbol of symbols) {
+        marketData[symbol] = {};
+
+        for (const [tf, interval] of frames) {
+          try {
+            marketData[symbol][tf] = await getCandles(symbol, interval);
+          } catch (error) {
+            failures.push(symbol + ' ' + tf + ': ' + (error?.message || 'Unknown error'));
+          }
+
+          completed++;
+          message.textContent =
+            'Downloaded ' + completed + ' of ' + totalRequests + ' data sets. ' +
+            failures.length + ' errors so far.';
+
+          if (completed < totalRequests) {
+            await wait(REQUEST_DELAY_MS);
+          }
+        }
+      }
+
+      if (failures.length === totalRequests) {
+        watchlist.innerHTML =
+          '<div class="footnote">All ' + totalRequests + ' market/timeframe requests failed.</div>';
+        signals.innerHTML =
+          '<div class="empty">Unable to retrieve market data. Check your network or worker status.</div>';
+        status.textContent = 'SCAN FAILED · NO DATA RETRIEVED';
+        message.textContent = 'First error: ' + failures[0];
+        return;
+      }
+
+      const results = window.AIMS_runScan(marketData);
+      render(results, failures);
+
+      const good = results.reduce((n, r) => {
+        const tfList = r && typeof r.timeframes === 'object' && r.timeframes !== null
+          ? Object.values(r.timeframes)
+          : [];
+        return n + tfList.filter(x => x && x.status !== 'INSUFFICIENT_DATA').length;
+      }, 0);
+
+      status.textContent = failures.length
+        ? 'SCAN COMPLETE · SOME DATA ERRORS'
+        : 'SCAN COMPLETE';
+
+      message.textContent =
+        'Scan complete: ' + good +
+        ' timeframe analyses processed across ' +
+        results.length + ' markets. ' +
+        failures.length + ' data errors. ' +
+        'Always check candle freshness and risk before trading.';
+
+    } catch (error) {
+      status.textContent = 'SCAN ERROR';
+      message.textContent = 'Scan stopped: ' + (error?.message || 'Unexpected error');
+    } finally {
+      button.disabled = false;
+      button.textContent = 'Scan markets';
+    }
+  });
 })();
-  
